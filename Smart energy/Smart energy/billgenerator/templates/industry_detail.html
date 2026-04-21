@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+
+{% block title %}{{ industry.name }} — Smart Energy Industry Partner{% endblock %}
+{% block meta_desc %}See how Smart Energy optimizes {{ industry.name }}'s machine energy consumption, delivering {{ industry.savings_percent }}% savings and generating recurring revenue.{% endblock %}
+
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block body %}
+<main class="page-shell">
+    <!-- Hero -->
+    <section class="result-hero reveal">
+        <div>
+            <a href="{{ url_for('industries') }}" class="back-link">← All Industries</a>
+            <span class="eyebrow">{{ industry.sector }} • {{ industry.status }}</span>
+            <h1><span class="ind-icon-lg">{{ industry.icon }}</span> {{ industry.name }}</h1>
+            <p>{{ industry.description }}</p>
+            <div class="hero-pills">
+                <span>{{ industry.location }}</span>
+                <span>Since {{ industry.partnership_since }}</span>
+                <span>{{ industry.machines }} Machines</span>
+            </div>
+        </div>
+        <div class="summary-stack">
+            <article class="glass-card metric-card accent">
+                <span>Energy Savings</span>
+                <strong>{{ industry.savings_percent }}%</strong>
+            </article>
+            <article class="glass-card metric-card">
+                <span>Our Monthly Revenue</span>
+                <strong>₹{{ industry.monthly_revenue }}K</strong>
+            </article>
+        </div>
+    </section>
+
+    <!-- Revenue Breakdown -->
+    <section class="dashboard-grid reveal">
+        <article class="glass-card">
+            <div class="panel-header compact">
+                <div>
+                    <span class="eyebrow">Revenue Breakdown</span>
+                    <h2>How we earn from {{ industry.name }}</h2>
+                </div>
+            </div>
+            <div class="summary-lines">
+                <div>
+                    <span>Monthly Bill Before Optimization</span>
+                    <strong>₹{{ industry.monthly_bill_before }}K</strong>
+                </div>
+                <div>
+                    <span>Monthly Bill After Optimization</span>
+                    <strong>₹{{ industry.monthly_bill_after }}K</strong>
+                </div>
+                <div>
+                    <span>Total Savings for Industry</span>
+                    <strong>₹{{ industry.monthly_savings }}K/mo</strong>
+                </div>
+                <div class="highlight-row">
+                    <span>Our Revenue Share ({{ industry.revenue_share_percent }}%)</span>
+                    <strong>₹{{ industry.monthly_revenue }}K/mo</strong>
+                </div>
+                <div>
+                    <span>Contract Duration</span>
+                    <strong>{{ industry.contract_years }} Years</strong>
+                </div>
+            </div>
+        </article>
+
+        <article class="glass-card gradient-card">
+            <div class="panel-header compact">
+                <div>
+                    <span class="eyebrow">Partnership Value</span>
+                    <h2>Key Benefits Delivered</h2>
+                </div>
+            </div>
+            <ul class="feature-list">
+                {% for benefit in industry.benefits %}
+                <li>{{ benefit }}</li>
+                {% endfor %}
+            </ul>
+        </article>
+    </section>
+
+    <!-- Machine Table -->
+    <section class="reveal" style="margin-top: 24px;">
+        <article class="glass-card">
+            <div class="panel-header compact">
+                <div>
+                    <span class="eyebrow">Machine Inventory</span>
+                    <h2>Monitored Equipment & Savings</h2>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table id="machine-table">
+                    <thead>
+                        <tr>
+                            <th>Machine Name</th>
+                            <th>Power (kW)</th>
+                            <th>Daily Hours</th>
+                            <th>Qty</th>
+                            <th>Monthly kWh (Before)</th>
+                            <th>Monthly kWh (After)</th>
+                            <th>Savings (kWh)</th>
+                            <th>Savings %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in industry.machine_list %}
+                        <tr>
+                            <td>
+                                <div class="machine-name-cell">
+                                    <span class="machine-dot" style="background: {{ m.color }}"></span>
+                                    {{ m.name }}
+                                </div>
+                            </td>
+                            <td>{{ m.power_kw }}</td>
+                            <td>{{ m.daily_hours }}</td>
+                            <td>{{ m.quantity }}</td>
+                            <td>{{ m.monthly_kwh_before }}</td>
+                            <td>{{ m.monthly_kwh_after }}</td>
+                            <td class="savings-cell">{{ m.savings_kwh }}</td>
+                            <td>
+                                <span class="savings-badge">{{ m.savings_pct }}%</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="4"><strong>Total</strong></td>
+                            <td><strong>{{ industry.total_kwh_before }}</strong></td>
+                            <td><strong>{{ industry.total_kwh_after }}</strong></td>
+                            <td class="savings-cell"><strong>{{ industry.total_savings_kwh }}</strong></td>
+                            <td><span class="savings-badge">{{ industry.savings_percent }}%</span></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </article>
+    </section>
+
+    <!-- Charts -->
+    <section class="chart-grid reveal">
+        <article class="glass-card chart-card">
+            <div class="panel-header compact">
+                <div>
+                    <span class="eyebrow">Before vs After</span>
+                    <h2>Machine Energy Comparison</h2>
+                </div>
+            </div>
+            <canvas id="machineCompareChart"></canvas>
+        </article>
+        <article class="glass-card chart-card">
+            <div class="panel-header compact">
+                <div>
+                    <span class="eyebrow">Revenue Attribution</span>
+                    <h2>Savings by Machine</h2>
+                </div>
+            </div>
+            <canvas id="savingsShareChart"></canvas>
+        </article>
+    </section>
+
+    <!-- Monthly Trend -->
+    <section class="reveal" style="margin-top: 24px;">
+        <article class="glass-card chart-card">
+            <div class="panel-header compact">
+                <div>
+                    <span class="eyebrow">12-Month Trend</span>
+                    <h2>Monthly Revenue from {{ industry.name }}</h2>
+                </div>
+            </div>
+            <canvas id="revenueTrendChart"></canvas>
+        </article>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta-panel reveal">
+        <div>
+            <span class="eyebrow">Explore More</span>
+            <h2>Check out our other industry partnerships</h2>
+            <p>Each industry tie-up contributes to our growing monthly recurring revenue.</p>
+        </div>
+        <div class="cta-actions">
+            <a href="{{ url_for('industries') }}" class="secondary-btn">All Industries</a>
+            <a href="{{ url_for('index') }}" class="primary-btn">Try Simulator</a>
+        </div>
+    </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const machineData = {{ industry.machine_list | tojson }};
+    const monthlyRevenueTrend = {{ industry.revenue_trend | tojson }};
+
+    function chartOpts(title) {
+        return {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { labels: { color: "#edf6ff" } },
+                title: { display: false, text: title }
+            },
+            scales: {
+                x: { ticks: { color: "#cfe4f7" }, grid: { color: "rgba(255,255,255,0.06)" } },
+                y: { ticks: { color: "#cfe4f7" }, grid: { color: "rgba(255,255,255,0.06)" } }
+            }
+        };
+    }
+
+    // Machine Compare Chart
+    const compareCtx = document.getElementById('machineCompareChart');
+    if (compareCtx) {
+        new Chart(compareCtx.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: machineData.map(m => m.name),
+                datasets: [
+                    {
+                        label: 'Before (kWh)',
+                        data: machineData.map(m => m.monthly_kwh_before),
+                        backgroundColor: '#ff8f5c',
+                        borderRadius: 8
+                    },
+                    {
+                        label: 'After (kWh)',
+                        data: machineData.map(m => m.monthly_kwh_after),
+                        backgroundColor: '#4de2c5',
+                        borderRadius: 8
+                    }
+                ]
+            },
+            options: chartOpts('Machine Comparison')
+        });
+    }
+
+    // Savings Share Chart
+    const shareCtx = document.getElementById('savingsShareChart');
+    if (shareCtx) {
+        new Chart(shareCtx.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: machineData.map(m => m.name),
+                datasets: [{
+                    data: machineData.map(m => m.savings_kwh),
+                    backgroundColor: machineData.map(m => m.color),
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { labels: { color: "#edf6ff" } }
+                }
+            }
+        });
+    }
+
+    // Revenue Trend Chart
+    const trendCtx = document.getElementById('revenueTrendChart');
+    if (trendCtx) {
+        const ctx2d = trendCtx.getContext('2d');
+        const gradient = ctx2d.createLinearGradient(0, 0, 0, 320);
+        gradient.addColorStop(0, 'rgba(77, 226, 197, 0.35)');
+        gradient.addColorStop(1, 'rgba(77, 226, 197, 0.02)');
+
+        new Chart(ctx2d, {
+            type: 'line',
+            data: {
+                labels: monthlyRevenueTrend.map(m => m.month),
+                datasets: [{
+                    label: 'Revenue (₹K)',
+                    data: monthlyRevenueTrend.map(m => m.revenue),
+                    borderColor: '#4de2c5',
+                    backgroundColor: gradient,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#4de2c5'
+                }]
+            },
+            options: chartOpts('Monthly Revenue')
+        });
+    }
+</script>
+{% endblock %}

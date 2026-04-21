@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Industrial Simulation History</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="theme-grid">
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-three"></div>
+
+    <main class="page-shell">
+        <section class="result-hero reveal">
+            <div>
+                <span class="eyebrow">Industrial Run History</span>
+                <h1>Saved simulations and optimization records</h1>
+                <p>
+                    Review recent industrial assessments, export partner-ready reports, and build a reusable evidence base for future engagements.
+                </p>
+            </div>
+            <div class="cta-actions">
+                <a class="secondary-btn" href="{{ url_for('index') }}">Residential Flow</a>
+                <a class="primary-btn" href="{{ url_for('industry') }}">New Industrial Run</a>
+            </div>
+        </section>
+
+        <section class="form-panel reveal">
+            <div class="panel-header compact">
+                <div>
+                    <span class="eyebrow">Stored Data</span>
+                    <h2>Recent facility runs</h2>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Facility</th>
+                            <th>Industry</th>
+                            <th>Total Units</th>
+                            <th>Total Cost</th>
+                            <th>Updated</th>
+                            <th>Export</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for run in runs %}
+                        <tr>
+                            <td>{{ run.simulation.context.facility_name }}</td>
+                            <td>{{ run.simulation.context.industry_type }}</td>
+                            <td>{{ run.simulation.total_units }} kWh</td>
+                            <td>Rs. {{ run.simulation.total_cost }}</td>
+                            <td>{{ run.updated_at or run.created_at }}</td>
+                            <td>
+                                {% if run.run_id %}
+                                <a class="secondary-btn small-btn" href="{{ url_for('industry_report', run_id=run.run_id) }}">PDF</a>
+                                {% else %}
+                                <span class="helper-text">Unavailable</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% if not runs %}
+                        <tr>
+                            <td colspan="6">No industrial simulations saved yet. Run the industrial workflow to build history.</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

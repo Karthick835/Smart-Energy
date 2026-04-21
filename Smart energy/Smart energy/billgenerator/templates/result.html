@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulation Results</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="theme-grid">
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+
+    <main class="page-shell">
+        <section class="result-hero reveal">
+            <div>
+                <span class="eyebrow">Simulation Summary</span>
+                <h1>Your estimated monthly energy footprint</h1>
+                <p>The simulator applied day-wise fluctuations and your exceptional usage pattern to calculate a realistic monthly bill.</p>
+            </div>
+            <div class="summary-stack">
+                <article class="glass-card metric-card">
+                    <span>Total Units</span>
+                    <strong>{{ simulation.total_units }} kWh</strong>
+                </article>
+                <article class="glass-card metric-card accent">
+                    <span>Estimated Bill</span>
+                    <strong>₹{{ simulation.bill }}</strong>
+                </article>
+            </div>
+        </section>
+
+        <section class="dashboard-grid reveal">
+            <article class="glass-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Appliance Breakdown</span>
+                        <h2>Monthly usage by device</h2>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Appliance</th>
+                                <th>Type</th>
+                                <th>Watts</th>
+                                <th>Hours/Day</th>
+                                <th>Qty</th>
+                                <th>Units</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for appliance in simulation.appliance_breakdown %}
+                            <tr>
+                                <td>{{ appliance.name }}</td>
+                                <td>{{ appliance.appliance_type }}</td>
+                                <td>{{ appliance.power_rating }}</td>
+                                <td>{{ appliance.daily_hours }}</td>
+                                <td>{{ appliance.quantity }}</td>
+                                <td>{{ appliance.monthly_units }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+
+            <article class="glass-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Tariff Breakdown</span>
+                        <h2>Billing slabs applied</h2>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Range</th>
+                                <th>Units</th>
+                                <th>Rate</th>
+                                <th>Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for slab in simulation.slab_breakdown %}
+                            <tr>
+                                <td>{{ slab.range }}</td>
+                                <td>{{ slab.units }}</td>
+                                <td>₹{{ slab.rate }}</td>
+                                <td>₹{{ slab.cost }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="exception-box">
+                    <span class="eyebrow">Exceptional Usage</span>
+                    <p>{{ exceptional_usage if exceptional_usage else "No exceptional usage submitted." }}</p>
+                </div>
+            </article>
+        </section>
+
+        <section class="chart-grid reveal">
+            <article class="glass-card chart-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Daily View</span>
+                        <h2>Daily energy trend</h2>
+                    </div>
+                </div>
+                <canvas id="dailyUsageChart"></canvas>
+            </article>
+            <article class="glass-card chart-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Distribution</span>
+                        <h2>Appliance share</h2>
+                    </div>
+                </div>
+                <canvas id="applianceShareChart"></canvas>
+            </article>
+        </section>
+
+        <section class="cta-panel reveal">
+            <div>
+                <span class="eyebrow">Next Step</span>
+                <h2>Do you want to optimize your electricity bill based on a budget?</h2>
+                <p>Run the optimizer to preserve comfort where it matters and cut low-priority usage first.</p>
+            </div>
+            <div class="cta-actions">
+                <a class="secondary-btn" href="{{ url_for('index') }}">New Simulation</a>
+                <a class="primary-btn" href="{{ url_for('optimize') }}">Yes, Optimize Now</a>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        window.simulationCharts = {
+            dailyLabels: {{ range(1, simulation.days_in_month + 1) | list | tojson }},
+            dailyUnits: {{ simulation.daily_totals | tojson }},
+            applianceLabels: {{ simulation.appliance_breakdown | map(attribute='name') | list | tojson }},
+            applianceUnits: {{ simulation.appliance_breakdown | map(attribute='monthly_units') | list | tojson }}
+        };
+    </script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

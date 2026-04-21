@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Optimize Electricity Bill</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="theme-grid">
+    <div class="ambient ambient-two"></div>
+    <div class="ambient ambient-three"></div>
+
+    <main class="page-shell">
+        <section class="result-hero reveal">
+            <div>
+                <span class="eyebrow">Budget Optimizer</span>
+                <h1>Shape the bill around your lifestyle goals</h1>
+                <p>Seasonal weights keep comfort appliances protected while the optimizer trims lower-priority usage to chase your target budget.</p>
+            </div>
+            <article class="glass-card metric-card accent">
+                <span>Current Bill</span>
+                <strong>₹{{ simulation.bill }}</strong>
+            </article>
+        </section>
+
+        <section class="dashboard-grid reveal">
+            <article class="glass-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Optimization Input</span>
+                        <h2>Set your budget rules</h2>
+                    </div>
+                </div>
+                <form method="post" class="optimizer-form">
+                    <label>
+                        <span>Target Budget (₹)</span>
+                        <input type="number" name="target_budget" min="0" step="0.01" placeholder="2500" required>
+                    </label>
+                    <label>
+                        <span>Season</span>
+                        <select name="season">
+                            <option value="summer">Summer</option>
+                            <option value="winter">Winter</option>
+                            <option value="monsoon">Monsoon</option>
+                        </select>
+                    </label>
+                    <label>
+                        <span>Priority Mode</span>
+                        <select name="priority_mode">
+                            <option value="comfort">Comfort Mode</option>
+                            <option value="balanced" selected>Balanced Mode</option>
+                            <option value="saving">Saving Mode</option>
+                        </select>
+                    </label>
+                    <p class="helper-text">
+                        Exceptional usage remains active during optimization: {{ exceptional_usage if exceptional_usage else "none provided" }}.
+                    </p>
+                    <button type="submit" class="primary-btn">Run Optimization</button>
+                </form>
+            </article>
+
+            <article class="glass-card gradient-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Priority Logic</span>
+                        <h2>How the optimizer thinks</h2>
+                    </div>
+                </div>
+                <ul class="feature-list">
+                    <li>Comfort mode protects seasonal essentials more aggressively</li>
+                    <li>Balanced mode spreads reductions with moderate restraint</li>
+                    <li>Saving mode pulls lower-priority appliances down faster</li>
+                    <li>No appliance is reduced below 1 hour/day</li>
+                </ul>
+            </article>
+        </section>
+
+        {% if optimized %}
+        <section class="result-hero reveal">
+            <div>
+                <span class="eyebrow">Optimization Result</span>
+                <h2>{{ "Target budget achieved" if optimized.budget_met else "Closest practical savings reached" }}</h2>
+                <p>{{ optimized.insight }}</p>
+            </div>
+            <div class="summary-stack">
+                <article class="glass-card metric-card">
+                    <span>Original Bill</span>
+                    <strong>₹{{ simulation.bill }}</strong>
+                </article>
+                <article class="glass-card metric-card accent">
+                    <span>Optimized Bill</span>
+                    <strong>₹{{ optimized.optimized_bill }}</strong>
+                </article>
+                <article class="glass-card metric-card">
+                    <span>Budget Status</span>
+                    <strong>{{ "Met" if optimized.budget_met else "Not Met" }}</strong>
+                </article>
+            </div>
+        </section>
+
+        <section class="dashboard-grid reveal">
+            <article class="glass-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Adjustments</span>
+                        <h2>Recommended usage changes</h2>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Appliance</th>
+                                <th>Original Hours</th>
+                                <th>Optimized Hours</th>
+                                <th>Priority Weight</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in optimized.adjustments %}
+                            <tr>
+                                <td>{{ item.name }}</td>
+                                <td>{{ item.from }}</td>
+                                <td>{{ item.to }}</td>
+                                <td>{{ item.priority }}</td>
+                            </tr>
+                            {% endfor %}
+                            {% if not optimized.adjustments %}
+                            <tr>
+                                <td colspan="4">No reduction was required because the current bill already fits the budget.</td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+
+            <article class="glass-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Outcome Snapshot</span>
+                        <h2>Budget and usage summary</h2>
+                    </div>
+                </div>
+                <div class="summary-lines">
+                    <div><span>Target Budget</span><strong>₹{{ optimized.target_budget }}</strong></div>
+                    <div><span>Original Units</span><strong>{{ simulation.total_units }} kWh</strong></div>
+                    <div><span>Optimized Units</span><strong>{{ optimized.optimized_total_units }} kWh</strong></div>
+                    <div><span>Exceptional Cases</span><strong>{{ exceptional_usage if exceptional_usage else "None" }}</strong></div>
+                </div>
+            </article>
+        </section>
+
+        <section class="chart-grid reveal">
+            <article class="glass-card chart-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Bill Comparison</span>
+                        <h2>Before vs after optimization</h2>
+                    </div>
+                </div>
+                <canvas id="billCompareChart"></canvas>
+            </article>
+            <article class="glass-card chart-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Daily Trend</span>
+                        <h2>Optimized daily units</h2>
+                    </div>
+                </div>
+                <canvas id="optimizedDailyChart"></canvas>
+            </article>
+        </section>
+        {% endif %}
+
+        <section class="cta-panel reveal">
+            <div>
+                <span class="eyebrow">Keep Exploring</span>
+                <h2>Try another scenario or compare a new appliance mix</h2>
+            </div>
+            <div class="cta-actions">
+                <a class="secondary-btn" href="{{ url_for('index') }}">Start Over</a>
+                <a class="primary-btn" href="{{ url_for('index') }}">New Simulation</a>
+            </div>
+        </section>
+    </main>
+
+    {% if optimized %}
+    <script>
+        window.optimizationCharts = {
+            billLabels: ["Original Bill", "Optimized Bill", "Target Budget"],
+            billValues: [{{ simulation.bill }}, {{ optimized.optimized_bill }}, {{ optimized.target_budget }}],
+            dailyLabels: {{ range(1, simulation.days_in_month + 1) | list | tojson }},
+            originalDailyUnits: {{ simulation.daily_totals | tojson }},
+            optimizedDailyUnits: {{ optimized.optimized_daily_totals | tojson }}
+        };
+    </script>
+    {% endif %}
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

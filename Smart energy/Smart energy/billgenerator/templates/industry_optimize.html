@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Industrial Cost Optimization</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="theme-grid">
+    <div class="ambient ambient-two"></div>
+    <div class="ambient ambient-three"></div>
+    {% set export_run_id = run_id if run_id is defined and run_id else (record.run_id if record.run_id is defined and record.run_id else none) %}
+
+    <main class="page-shell">
+        <section class="result-hero reveal">
+            <div>
+                <span class="eyebrow">Budget Optimizer</span>
+                <h1>Shape the industrial energy bill around your budget goals.</h1>
+                <p>
+                    Enter a target budget and the optimizer will recommend machine-level changes to reduce cost while protecting important industrial loads.
+                </p>
+            </div>
+            <article class="glass-card metric-card accent">
+                <span>Current Cost</span>
+                <strong>Rs. {{ record.simulation.total_cost }}</strong>
+            </article>
+        </section>
+
+        <section class="dashboard-grid reveal">
+            <article class="glass-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Optimization Inputs</span>
+                        <h2>Define the industrial target</h2>
+                    </div>
+                </div>
+                <form method="post" class="optimizer-form">
+                    <label>
+                        <span>Target Budget (Rs.)</span>
+                        <input type="number" name="target_budget" min="0" step="0.01" placeholder="250000" required>
+                    </label>
+                    <label>
+                        <span>Season</span>
+                        <select name="season">
+                            <option value="summer">Summer</option>
+                            <option value="winter">Winter</option>
+                            <option value="monsoon">Monsoon</option>
+                        </select>
+                    </label>
+                    <label>
+                        <span>Optimization Mode</span>
+                        <select name="priority_mode">
+                            <option value="production_first">Production First</option>
+                            <option value="balanced" selected>Balanced</option>
+                            <option value="efficiency_first">Efficiency First</option>
+                        </select>
+                    </label>
+                    <button type="submit" class="primary-btn">Run Industrial Optimization</button>
+                </form>
+            </article>
+
+            <article class="glass-card gradient-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Engine Logic</span>
+                        <h2>How the optimizer works</h2>
+                    </div>
+                </div>
+                <ul class="feature-list">
+                    <li>Peak-heavy loads are shifted to off-peak windows before production cuts are made</li>
+                    <li>High-priority seasonal or production-critical machines are protected longer</li>
+                    <li>Runtime reduction never drops below a practical floor</li>
+                    <li>Output includes cost, demand, and CO2 savings signals</li>
+                </ul>
+            </article>
+        </section>
+
+        {% if optimized %}
+        <section class="result-hero reveal">
+            <div>
+                <span class="eyebrow">Optimization Result</span>
+                <h2>{{ "Target budget achieved" if optimized.budget_met else "Closest practical industrial savings reached" }}</h2>
+                <p>
+                    Optimized total cost is Rs. {{ optimized.optimized_total_cost }} with {{ optimization_analysis.carbon.co2_saved }} kg CO2 saved relative to the original scenario.
+                </p>
+            </div>
+            <div class="summary-stack">
+                <article class="glass-card metric-card">
+                    <span>Original Cost</span>
+                    <strong>Rs. {{ record.simulation.total_cost }}</strong>
+                </article>
+                <article class="glass-card metric-card accent">
+                    <span>Optimized Cost</span>
+                    <strong>Rs. {{ optimized.optimized_total_cost }}</strong>
+                </article>
+                <article class="glass-card metric-card">
+                    <span>Budget Status</span>
+                    <strong>{{ "Met" if optimized.budget_met else "Not Met" }}</strong>
+                </article>
+            </div>
+        </section>
+
+        <section class="dashboard-grid reveal">
+            <article class="glass-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Adjustment Log</span>
+                        <h2>Recommended industrial changes</h2>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Machine</th>
+                                <th>Action</th>
+                                <th>Before</th>
+                                <th>After</th>
+                                <th>Priority</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in optimized.adjustments %}
+                            <tr>
+                                <td>{{ item.machine }}</td>
+                                <td>{{ item.action.replace('_', ' ') }}</td>
+                                <td>{{ item.from_peak_share if item.action == 'shift_to_off_peak' else item.from_hours }}</td>
+                                <td>{{ item.to_peak_share if item.action == 'shift_to_off_peak' else item.to_hours }}</td>
+                                <td>{{ item.priority }}</td>
+                            </tr>
+                            {% endfor %}
+                            {% if not optimized.adjustments %}
+                            <tr>
+                                <td colspan="5">No changes were required because the current industrial profile already fits the target budget.</td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+
+            <article class="glass-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Outcome Snapshot</span>
+                        <h2>Financial and sustainability impact</h2>
+                    </div>
+                </div>
+                <div class="summary-lines">
+                    <div><span>Target Budget</span><strong>Rs. {{ optimized.target_budget }}</strong></div>
+                    <div><span>Optimized Units</span><strong>{{ optimized.optimized_total_units }} kWh</strong></div>
+                    <div><span>Optimized Demand</span><strong>{{ optimized.optimized_max_demand_kw }} kW</strong></div>
+                    <div><span>Optimized Energy Cost</span><strong>Rs. {{ optimized.optimized_energy_cost }}</strong></div>
+                    <div><span>Optimized Demand Charge</span><strong>Rs. {{ optimized.optimized_demand_charge }}</strong></div>
+                    <div><span>CO2 Saved</span><strong>{{ optimization_analysis.carbon.co2_saved }} kg</strong></div>
+                </div>
+            </article>
+        </section>
+
+        <section class="dashboard-grid reveal">
+            <article class="glass-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Machine-Level Impact</span>
+                        <h2>Original vs optimized machine output</h2>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Machine</th>
+                                <th>Original Units</th>
+                                <th>Optimized Units</th>
+                                <th>Original Cost</th>
+                                <th>Optimized Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for machine in optimized.machine_breakdown %}
+                            <tr>
+                                <td>{{ machine.name }}</td>
+                                <td>{{ machine.monthly_units }}</td>
+                                <td>{{ machine.optimized_units }}</td>
+                                <td>Rs. {{ machine.monthly_energy_cost }}</td>
+                                <td>Rs. {{ machine.optimized_energy_cost }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+
+            <article class="glass-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Abnormal Usage Monitor</span>
+                        <h2>Machine health watchlist</h2>
+                    </div>
+                </div>
+                <div class="summary-lines">
+                    {% if optimization_analysis.maintenance %}
+                    {% for item in optimization_analysis.maintenance %}
+                    <div><span>{{ item.machine }}</span><strong>{{ item.status.replace('_', ' ') }}</strong></div>
+                    {% endfor %}
+                    {% else %}
+                    <div><span>All monitored machines</span><strong>No abnormal usage detected</strong></div>
+                    {% endif %}
+                </div>
+            </article>
+        </section>
+
+        <section class="chart-grid reveal">
+            <article class="glass-card chart-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Cost Comparison</span>
+                        <h2>Before vs after optimization</h2>
+                    </div>
+                </div>
+                <canvas id="industryOptimizationCostChart"></canvas>
+            </article>
+            <article class="glass-card chart-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Load Comparison</span>
+                        <h2>Optimized peak/off-peak trend</h2>
+                    </div>
+                </div>
+                <canvas id="industryOptimizationLoadChart"></canvas>
+            </article>
+        </section>
+
+        {% if optimization_analysis %}
+        <section class="insight-grid reveal">
+            <article class="glass-card insight-card">
+                <span class="eyebrow">Optimization Suggestions</span>
+                <h3>Updated action recommendations</h3>
+                <ul class="feature-list">
+                    {% for item in optimization_analysis.suggestions %}
+                    <li>{{ item.machine }}: {{ item.action.replace('_', ' ') }} | Rs. {{ item.cost_savings }} potential savings</li>
+                    {% endfor %}
+                    {% if not optimization_analysis.suggestions %}
+                    <li>No additional optimization suggestions were generated for the optimized run.</li>
+                    {% endif %}
+                </ul>
+            </article>
+            <article class="glass-card insight-card">
+                <span class="eyebrow">Efficiency</span>
+                <h3>Upgrade opportunities</h3>
+                <ul class="feature-list">
+                    {% for item in optimization_analysis.efficiency %}
+                    <li>{{ item.machine }}: {{ item.upgrade_recommendation }} | Rs. {{ item.expected_savings }} expected savings</li>
+                    {% endfor %}
+                    {% if not optimization_analysis.efficiency %}
+                    <li>No further efficiency upgrade recommendation was generated.</li>
+                    {% endif %}
+                </ul>
+            </article>
+            <article class="glass-card insight-card">
+                <span class="eyebrow">Maintenance</span>
+                <h3>Operational watchlist</h3>
+                <ul class="feature-list">
+                    {% for item in optimization_analysis.maintenance %}
+                    <li>{{ item.machine }}: {{ item.suggestion }}</li>
+                    {% endfor %}
+                    {% if not optimization_analysis.maintenance %}
+                    <li>No abnormal usage pattern was detected after optimization.</li>
+                    {% endif %}
+                </ul>
+            </article>
+        </section>
+        {% endif %}
+        {% endif %}
+
+        <section class="cta-panel reveal">
+            <div>
+                <span class="eyebrow">Actions</span>
+                <h2>Keep building the industrial revenue story.</h2>
+                <p>Export the report for stakeholders, compare another plant profile, or review the saved runs to track recurring improvement opportunities.</p>
+            </div>
+            <div class="cta-actions">
+                {% if export_run_id %}
+                <a class="secondary-btn" href="{{ url_for('industry_export_excel', run_id=export_run_id) }}">Export Excel Sheet</a>
+                <a class="secondary-btn" href="{{ url_for('industry_report', run_id=export_run_id) }}">Export PDF Report</a>
+                {% endif %}
+                <a class="secondary-btn" href="{{ url_for('industry_history') }}">Run History</a>
+                <a class="primary-btn" href="{{ url_for('industry') }}">New Industrial Simulation</a>
+            </div>
+        </section>
+    </main>
+
+    {% if optimized %}
+    <script type="application/x-python-jinja">
+        window.industryOptimizationCharts = {
+            billLabels: ["Original Cost", "Optimized Cost", "Target Budget"],
+            billValues: [{{ record.simulation.total_cost }}, {{ optimized.optimized_total_cost }}, {{ optimized.target_budget }}],
+            dailyLabels: {{ optimized.optimized_daily_totals | map(attribute='day') | list | tojson }},
+            originalPeakUnits: {{ record.simulation.daily_totals | map(attribute='peak_units') | list | tojson }},
+            optimizedPeakUnits: {{ optimized.optimized_daily_totals | map(attribute='peak_units') | list | tojson }},
+            originalOffpeakUnits: {{ record.simulation.daily_totals | map(attribute='offpeak_units') | list | tojson }},
+            optimizedOffpeakUnits: {{ optimized.optimized_daily_totals | map(attribute='offpeak_units') | list | tojson }}
+        };
+    </script>
+    {% endif %}
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

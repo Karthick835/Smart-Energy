@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Electricity Bill Simulator & Optimizer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="theme-grid">
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+    <div class="ambient ambient-three"></div>
+
+    <main class="page-shell">
+        <section class="hero-panel reveal">
+            <div class="hero-copy">
+                <div class="hero-pills mode-switch">
+                    <span>Residential Planner</span>
+                    <a class="secondary-btn" href="{{ url_for('industry') }}">Industrial Planner</a>
+                </div>
+                <span class="eyebrow">Flask Powered Smart Planner</span>
+                <h1>Smart Electricity Bill Simulator & Optimizer</h1>
+                <p>
+                    Model realistic household energy usage, account for random daily spikes,
+                    and optimize appliance behavior against a monthly budget without losing seasonal comfort.
+                </p>
+                <div class="hero-pills">
+                    <span>Daily simulation</span>
+                    <span>Slab billing</span>
+                    <span>Budget optimizer</span>
+                    <span>Hackathon-grade UI</span>
+                </div>
+            </div>
+            <div class="hero-stats">
+                <div class="glass-card stat-card">
+                    <span class="stat-label">Tariff Logic</span>
+                    <strong>4 Slabs</strong>
+                    <p>Automatic progressive bill calculation</p>
+                </div>
+                <div class="glass-card stat-card offset">
+                    <span class="stat-label">Optimization</span>
+                    <strong>Season Aware</strong>
+                    <p>Comfort, balanced, and saving modes</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="form-panel reveal">
+            <div class="panel-header">
+                <div>
+                    <span class="eyebrow">Usage Input</span>
+                    <h2>Build your appliance profile</h2>
+                </div>
+                <button type="button" class="secondary-btn" id="add-appliance-btn">+ Add Appliance</button>
+            </div>
+
+            <form action="{{ url_for('simulate') }}" method="post" id="simulator-form">
+                <div id="appliance-container" class="appliance-grid">
+                    <article class="glass-card appliance-card">
+                        <div class="card-topline">
+                            <span class="chip">Appliance 01</span>
+                            <button type="button" class="ghost-btn remove-appliance-btn">Remove</button>
+                        </div>
+                        <div class="field-grid">
+                            <label>
+                                <span>Appliance Name</span>
+                                <input type="text" name="appliance_name[]" placeholder="Air Conditioner" required>
+                            </label>
+                            <label>
+                                <span>Appliance Type</span>
+                                <select name="appliance_type[]" class="preset-select">
+                                    <option value="Custom">Custom</option>
+                                    {% for label, watt in predefined_appliances.items() %}
+                                    <option value="{{ label }}" data-watts="{{ watt }}">{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+                            <label>
+                                <span>Power Rating (Watts)</span>
+                                <input type="number" name="power_rating[]" min="1" step="0.1" placeholder="1500" required>
+                            </label>
+                            <label>
+                                <span>Daily Usage Hours</span>
+                                <input type="number" name="daily_hours[]" min="0.5" step="0.5" placeholder="8" required>
+                            </label>
+                            <label>
+                                <span>Quantity</span>
+                                <input type="number" name="quantity[]" min="1" step="1" value="1" required>
+                            </label>
+                        </div>
+                        <div class="exception-panel">
+                            <div class="toggle-row">
+                                <div>
+                                    <span class="eyebrow">Exceptional Usage</span>
+                                    <p class="helper-text">Enable this only when the appliance has extra runtime on selected days.</p>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" class="exception-toggle">
+                                    <span>Enable</span>
+                                </label>
+                                <input type="hidden" name="exception_enabled_state[]" value="0" class="exception-enabled-state">
+                            </div>
+
+                            <div class="exception-fields is-disabled">
+                                <label>
+                                    <span>Extra Usage Hours</span>
+                                    <div class="range-group">
+                                        <input type="range" name="exception_extra_hours[]" min="0" max="12" step="0.5" value="0" class="range-input">
+                                        <strong class="range-value">0h</strong>
+                                    </div>
+                                </label>
+                                <div class="day-picker-wrapper">
+                                    <span>Choose Exceptional Days</span>
+                                    <div class="day-chip-grid">
+                                        {% for day in range(1, 32) %}
+                                        <label class="day-chip">
+                                            <input type="checkbox" value="{{ day }}" class="day-chip-input">
+                                            <span>Day {{ day }}</span>
+                                        </label>
+                                        {% endfor %}
+                                    </div>
+                                    <input type="hidden" name="specific_days[]" class="specific-days-hidden" value="">
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="settings-grid">
+                    <article class="glass-card settings-card">
+                        <h3>Simulation Settings</h3>
+                        <label>
+                            <span>Number of Days in Month</span>
+                            <input type="number" name="days_in_month" min="1" max="31" value="30">
+                        </label>
+                        <p class="helper-text">
+                            Select exceptional days directly on each appliance card. This keeps the optimizer aligned with the same structured usage pattern.
+                        </p>
+                    </article>
+
+                    <article class="glass-card settings-card gradient-card">
+                        <h3>What the engine will do</h3>
+                        <ul class="feature-list">
+                            <li>Applies daily random hour variation between -2 and +3</li>
+                            <li>Calculates units using appliance power, quantity, and daily runtime</li>
+                            <li>Applies slab-based electricity billing automatically</li>
+                            <li>Keeps exceptional spike days in the optimization stage</li>
+                        </ul>
+                    </article>
+                </div>
+
+                <button type="submit" class="primary-btn pulse-btn">Run Smart Simulation</button>
+            </form>
+        </section>
+
+        <section class="cta-panel reveal">
+            <div>
+                <span class="eyebrow">Expansion Track</span>
+                <h2>Need a separate experience for factories and industrial partners?</h2>
+                <p>
+                    Launch the dedicated industrial workflow to model plant equipment, pitch energy savings,
+                    and support partnership-led revenue conversations with manufacturers.
+                </p>
+            </div>
+            <div class="cta-actions">
+                <a class="secondary-btn" href="{{ url_for('index') }}">Residential Flow</a>
+                <a class="primary-btn" href="{{ url_for('industry') }}">Open Industrial Flow</a>
+            </div>
+        </section>
+    </main>
+
+    <template id="appliance-template">
+        <article class="glass-card appliance-card">
+            <div class="card-topline">
+                <span class="chip">Appliance</span>
+                <button type="button" class="ghost-btn remove-appliance-btn">Remove</button>
+            </div>
+            <div class="field-grid">
+                <label>
+                    <span>Appliance Name</span>
+                    <input type="text" name="appliance_name[]" placeholder="Fan" required>
+                </label>
+                <label>
+                    <span>Appliance Type</span>
+                    <select name="appliance_type[]" class="preset-select">
+                        <option value="Custom">Custom</option>
+                        {% for label, watt in predefined_appliances.items() %}
+                        <option value="{{ label }}" data-watts="{{ watt }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label>
+                    <span>Power Rating (Watts)</span>
+                    <input type="number" name="power_rating[]" min="1" step="0.1" placeholder="75" required>
+                </label>
+                <label>
+                    <span>Daily Usage Hours</span>
+                    <input type="number" name="daily_hours[]" min="0.5" step="0.5" placeholder="10" required>
+                </label>
+                <label>
+                    <span>Quantity</span>
+                    <input type="number" name="quantity[]" min="1" step="1" value="1" required>
+                </label>
+            </div>
+            <div class="exception-panel">
+                <div class="toggle-row">
+                    <div>
+                        <span class="eyebrow">Exceptional Usage</span>
+                        <p class="helper-text">Enable this only when the appliance has extra runtime on selected days.</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" class="exception-toggle">
+                        <span>Enable</span>
+                    </label>
+                    <input type="hidden" name="exception_enabled_state[]" value="0" class="exception-enabled-state">
+                </div>
+
+                <div class="exception-fields is-disabled">
+                    <label>
+                        <span>Extra Usage Hours</span>
+                        <div class="range-group">
+                            <input type="range" name="exception_extra_hours[]" min="0" max="12" step="0.5" value="0" class="range-input">
+                            <strong class="range-value">0h</strong>
+                        </div>
+                    </label>
+                    <div class="day-picker-wrapper">
+                        <span>Choose Exceptional Days</span>
+                        <div class="day-chip-grid">
+                            {% for day in range(1, 32) %}
+                            <label class="day-chip">
+                                <input type="checkbox" value="{{ day }}" class="day-chip-input">
+                                <span>Day {{ day }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                        <input type="hidden" name="specific_days[]" class="specific-days-hidden" value="">
+                    </div>
+                </div>
+            </div>
+        </article>
+    </template>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

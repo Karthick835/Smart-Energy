@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Industrial Energy Intelligence Platform</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="theme-grid">
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+    <div class="ambient ambient-three"></div>
+
+    <main class="page-shell">
+        <section class="hero-panel reveal">
+            <div class="hero-copy">
+                <div class="hero-pills mode-switch">
+                    <a class="secondary-btn" href="{{ url_for('index') }}">Residential Planner</a>
+                    <span>Industrial Intelligence</span>
+                </div>
+                <span class="eyebrow">AI-Powered Industrial Energy Intelligence Platform</span>
+                <h1>Manual industry entry plus Excel-ready workflow in one prototype.</h1>
+                <p>
+                    Industries can enter machine data manually, simulate structured exceptional days directly from the UI,
+                    or fill a spreadsheet and upload it back for the same simulation flow.
+                </p>
+                <div class="hero-pills">
+                    <span>Manual entry</span>
+                    <span>Day-wise exceptions</span>
+                    <span>Excel template</span>
+                    <span>Simulation export</span>
+                </div>
+            </div>
+            <div class="hero-stats">
+                <div class="glass-card stat-card">
+                    <span class="stat-label">Prototype Focus</span>
+                    <strong>Direct Input</strong>
+                    <p>Only machine name, load type, consumption details, and exceptional day selection are required.</p>
+                </div>
+                <div class="glass-card stat-card offset">
+                    <span class="stat-label">Industry Workflow</span>
+                    <strong>Sheet Friendly</strong>
+                    <p>Download the machine template, fill it in Excel, upload it, and export the run back to Excel.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="dashboard-grid reveal">
+            <article class="glass-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Manual Entry</span>
+                        <h2>Enter facility and machine data directly</h2>
+                    </div>
+                </div>
+                <p class="helper-text">This stays as the main industry path. Add machines one by one and choose exact exceptional days visibly.</p>
+            </article>
+            <article class="glass-card gradient-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Excel Prototype</span>
+                        <h2>Import from sheet and export back</h2>
+                    </div>
+                </div>
+                <div class="cta-actions">
+                    <a class="secondary-btn" href="{{ url_for('industry_template_csv') }}">Download Input Template</a>
+                    <a class="secondary-btn" href="{{ url_for('industry_history') }}">View Run History</a>
+                </div>
+                <p class="helper-text">Use the template in Excel, save it as CSV, and upload it below to run the same simulation.</p>
+            </article>
+        </section>
+
+        <section class="form-panel reveal">
+            <div class="panel-header">
+                <div>
+                    <span class="eyebrow">Manual Facility Input</span>
+                    <h2>Configure the industrial simulation</h2>
+                </div>
+                <button type="button" class="primary-btn" id="add-machine-btn">+ Add Machine</button>
+            </div>
+
+            <form action="{{ url_for('industry_simulate') }}" method="post" id="industrial-form">
+                <div class="settings-grid">
+                    <article class="glass-card settings-card">
+                        <h3>Facility Profile</h3>
+                        <div class="field-grid">
+                            <label>
+                                <span>Facility Name</span>
+                                <input type="text" name="facility_name" placeholder="Orion Components Plant" required>
+                            </label>
+                            <label>
+                                <span>Industry Type</span>
+                                <input type="text" name="industry_type" placeholder="Automotive Manufacturing" required>
+                            </label>
+                            <label>
+                                <span>Billing Cycle Days</span>
+                                <input type="number" name="days_in_month" min="1" max="31" value="30" required>
+                            </label>
+                        </div>
+                    </article>
+
+                    <article class="glass-card settings-card gradient-card">
+                        <h3>Tariff Settings</h3>
+                        <div class="field-grid">
+                            <label>
+                                <span>Peak Rate (Rs./kWh)</span>
+                                <input type="number" name="peak_rate" min="0.1" step="0.01" value="{{ tariff_defaults.peak_rate }}" required>
+                            </label>
+                            <label>
+                                <span>Off-Peak Rate (Rs./kWh)</span>
+                                <input type="number" name="offpeak_rate" min="0.1" step="0.01" value="{{ tariff_defaults.offpeak_rate }}" required>
+                            </label>
+                            <label>
+                                <span>Demand Charge (Rs./kW)</span>
+                                <input type="number" name="demand_charge_rate" min="0" step="0.01" value="{{ tariff_defaults.demand_charge_rate }}" required>
+                            </label>
+                            <label>
+                                <span>CO2 Factor (kg/kWh)</span>
+                                <input type="number" name="co2_factor" min="0.01" step="0.001" value="{{ tariff_defaults.co2_factor }}" required>
+                            </label>
+                        </div>
+                    </article>
+                </div>
+
+                <div id="machine-container" class="appliance-grid industrial-grid">
+                    <article class="glass-card appliance-card industrial-card">
+                        <div class="card-topline">
+                            <span class="chip">Machine 01</span>
+                            <button type="button" class="ghost-btn remove-appliance-btn">Remove</button>
+                        </div>
+
+                        <div class="field-grid industrial-fields">
+                            <label>
+                                <span>Machine Name</span>
+                                <input type="text" name="machine_name[]" placeholder="HVAC System" required>
+                            </label>
+                            <label>
+                                <span>Power Rating (kW)</span>
+                                <input type="number" name="power_rating_kw[]" min="0.1" step="0.1" placeholder="22" required>
+                            </label>
+                            <label>
+                                <span>Operating Hours / Day</span>
+                                <input type="number" name="operating_hours[]" min="0.5" max="24" step="0.5" placeholder="18" required>
+                            </label>
+                            <label>
+                                <span>Number of Units</span>
+                                <input type="number" name="quantity[]" min="1" step="1" value="1" required>
+                            </label>
+                            <label>
+                                <span>Load Type</span>
+                                <select name="load_type[]">
+                                    <option value="Constant Load">Constant Load</option>
+                                    <option value="Variable Load">Variable Load</option>
+                                </select>
+                            </label>
+                            <label>
+                                <span>Efficiency Rating</span>
+                                <select name="efficiency_rating[]">
+                                    <option value="High">High</option>
+                                    <option value="Medium" selected>Medium</option>
+                                    <option value="Low">Low</option>
+                                </select>
+                            </label>
+                            <label>
+                                <span>Peak Operation Share (%)</span>
+                                <div class="range-group">
+                                    <input type="range" name="peak_share[]" min="5" max="95" step="1" value="55" class="range-input">
+                                    <strong class="range-value">55%</strong>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div class="exception-panel">
+                            <div class="toggle-row">
+                                <div>
+                                    <span class="eyebrow">Exceptional Operation</span>
+                                    <p class="helper-text">Turn this on and choose the exact days directly. No random mode and no scrolling multi-select.</p>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" class="exception-toggle">
+                                    <span>Enable</span>
+                                </label>
+                                <input type="hidden" name="exception_enabled_state[]" value="0" class="exception-enabled-state">
+                            </div>
+
+                            <div class="exception-fields is-disabled">
+                                <label>
+                                    <span>Extra Operating Hours</span>
+                                    <div class="range-group">
+                                        <input type="range" name="exception_extra_hours[]" min="0" max="12" step="0.5" value="0" class="range-input">
+                                        <strong class="range-value">0h</strong>
+                                    </div>
+                                </label>
+
+                                <div class="day-picker-wrapper">
+                                    <span>Choose Exceptional Days</span>
+                                    <div class="day-chip-grid">
+                                        {% for day in range(1, 32) %}
+                                        <label class="day-chip">
+                                            <input type="checkbox" value="{{ day }}" class="day-chip-input">
+                                            <span>Day {{ day }}</span>
+                                        </label>
+                                        {% endfor %}
+                                    </div>
+                                    <input type="hidden" name="specific_days[]" class="specific-days-hidden" value="">
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+
+                <button type="submit" class="primary-btn pulse-btn">Run Industrial Simulation</button>
+            </form>
+        </section>
+
+        <section class="form-panel reveal">
+            <div class="panel-header">
+                <div>
+                    <span class="eyebrow">Spreadsheet Import</span>
+                    <h2>Run the same simulation from an Excel-filled sheet</h2>
+                </div>
+            </div>
+
+            <form action="{{ url_for('industry_upload') }}" method="post" enctype="multipart/form-data" class="optimizer-form">
+                <div class="settings-grid">
+                    <article class="glass-card settings-card">
+                        <h3>Facility Profile</h3>
+                        <div class="field-grid">
+                            <label>
+                                <span>Facility Name</span>
+                                <input type="text" name="facility_name" placeholder="Orion Components Plant" required>
+                            </label>
+                            <label>
+                                <span>Industry Type</span>
+                                <input type="text" name="industry_type" placeholder="Automotive Manufacturing" required>
+                            </label>
+                            <label>
+                                <span>Billing Cycle Days</span>
+                                <input type="number" name="days_in_month" min="1" max="31" value="30" required>
+                            </label>
+                            <label>
+                                <span>Upload Filled Template</span>
+                                <input type="file" name="industry_sheet" accept=".csv" required>
+                            </label>
+                        </div>
+                    </article>
+
+                    <article class="glass-card settings-card gradient-card">
+                        <h3>Tariff Settings</h3>
+                        <div class="field-grid">
+                            <label>
+                                <span>Peak Rate (Rs./kWh)</span>
+                                <input type="number" name="peak_rate" min="0.1" step="0.01" value="{{ tariff_defaults.peak_rate }}" required>
+                            </label>
+                            <label>
+                                <span>Off-Peak Rate (Rs./kWh)</span>
+                                <input type="number" name="offpeak_rate" min="0.1" step="0.01" value="{{ tariff_defaults.offpeak_rate }}" required>
+                            </label>
+                            <label>
+                                <span>Demand Charge (Rs./kW)</span>
+                                <input type="number" name="demand_charge_rate" min="0" step="0.01" value="{{ tariff_defaults.demand_charge_rate }}" required>
+                            </label>
+                            <label>
+                                <span>CO2 Factor (kg/kWh)</span>
+                                <input type="number" name="co2_factor" min="0.01" step="0.001" value="{{ tariff_defaults.co2_factor }}" required>
+                            </label>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="cta-actions">
+                    <a class="secondary-btn" href="{{ url_for('industry_template_csv') }}">Download CSV Template</a>
+                    <button type="submit" class="primary-btn">Upload and Simulate</button>
+                </div>
+            </form>
+        </section>
+    </main>
+
+    <template id="machine-template">
+        <article class="glass-card appliance-card industrial-card">
+            <div class="card-topline">
+                <span class="chip">Machine</span>
+                <button type="button" class="ghost-btn remove-appliance-btn">Remove</button>
+            </div>
+
+            <div class="field-grid industrial-fields">
+                <label>
+                    <span>Machine Name</span>
+                    <input type="text" name="machine_name[]" placeholder="CNC Machine" required>
+                </label>
+                <label>
+                    <span>Power Rating (kW)</span>
+                    <input type="number" name="power_rating_kw[]" min="0.1" step="0.1" placeholder="15" required>
+                </label>
+                <label>
+                    <span>Operating Hours / Day</span>
+                    <input type="number" name="operating_hours[]" min="0.5" max="24" step="0.5" placeholder="12" required>
+                </label>
+                <label>
+                    <span>Number of Units</span>
+                    <input type="number" name="quantity[]" min="1" step="1" value="1" required>
+                </label>
+                <label>
+                    <span>Load Type</span>
+                    <select name="load_type[]">
+                        <option value="Constant Load">Constant Load</option>
+                        <option value="Variable Load">Variable Load</option>
+                    </select>
+                </label>
+                <label>
+                    <span>Efficiency Rating</span>
+                    <select name="efficiency_rating[]">
+                        <option value="High">High</option>
+                        <option value="Medium" selected>Medium</option>
+                        <option value="Low">Low</option>
+                    </select>
+                </label>
+                <label>
+                    <span>Peak Operation Share (%)</span>
+                    <div class="range-group">
+                        <input type="range" name="peak_share[]" min="5" max="95" step="1" value="55" class="range-input">
+                        <strong class="range-value">55%</strong>
+                    </div>
+                </label>
+            </div>
+
+            <div class="exception-panel">
+                <div class="toggle-row">
+                    <div>
+                        <span class="eyebrow">Exceptional Operation</span>
+                        <p class="helper-text">Choose exact days directly from the grid.</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" class="exception-toggle">
+                        <span>Enable</span>
+                    </label>
+                    <input type="hidden" name="exception_enabled_state[]" value="0" class="exception-enabled-state">
+                </div>
+
+                <div class="exception-fields is-disabled">
+                    <label>
+                        <span>Extra Operating Hours</span>
+                        <div class="range-group">
+                            <input type="range" name="exception_extra_hours[]" min="0" max="12" step="0.5" value="0" class="range-input">
+                            <strong class="range-value">0h</strong>
+                        </div>
+                    </label>
+                    <div class="day-picker-wrapper">
+                        <span>Choose Exceptional Days</span>
+                        <div class="day-chip-grid">
+                            {% for day in range(1, 32) %}
+                            <label class="day-chip">
+                                <input type="checkbox" value="{{ day }}" class="day-chip-input">
+                                <span>Day {{ day }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                        <input type="hidden" name="specific_days[]" class="specific-days-hidden" value="">
+                    </div>
+                </div>
+            </div>
+        </article>
+    </template>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Smart Energy{% endblock %}</title>
+    <meta name="description" content="{% block meta_desc %}Smart Energy Bill Simulator, Optimizer & Industry Solutions — reduce costs, maximize revenue with intelligent energy management.{% endblock %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% block head_extra %}{% endblock %}
+</head>
+<body class="theme-grid">
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+    <div class="ambient ambient-three"></div>
+
+    <nav class="top-nav" id="main-nav">
+        <div class="nav-inner">
+            <a href="{{ url_for('index') }}" class="nav-brand">
+                <span class="brand-icon">⚡</span>
+                <span class="brand-text">Smart<strong>Energy</strong></span>
+            </a>
+            <button class="nav-toggle" id="nav-toggle-btn" aria-label="Toggle navigation">
+                <span></span><span></span><span></span>
+            </button>
+            <ul class="nav-links" id="nav-links">
+                <li><a href="{{ url_for('index') }}" class="{% if request.endpoint == 'index' %}active{% endif %}">Simulator</a></li>
+                <li><a href="{{ url_for('industries') }}" class="{% if request.endpoint in ['industries', 'industry_detail'] %}active{% endif %}">Industries</a></li>
+                <li><a href="{{ url_for('optimize') }}" class="{% if request.endpoint == 'optimize' %}active{% endif %}">Optimizer</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    {% block body %}{% endblock %}
+
+    {% block scripts %}{% endblock %}
+
+    <script>
+        // Mobile nav toggle
+        const toggleBtn = document.getElementById('nav-toggle-btn');
+        const navLinks = document.getElementById('nav-links');
+        if (toggleBtn) {
+            toggleBtn.addEventListener('click', () => {
+                navLinks.classList.toggle('open');
+                toggleBtn.classList.toggle('open');
+            });
+        }
+    </script>
+</body>
+</html>

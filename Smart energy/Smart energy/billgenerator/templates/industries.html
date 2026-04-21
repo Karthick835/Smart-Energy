@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}Industry Partners — Smart Energy{% endblock %}
+{% block meta_desc %}Explore how Smart Energy partners with leading industries to optimize machine-level energy consumption and maximize revenue through intelligent power management.{% endblock %}
+
+{% block body %}
+<main class="page-shell">
+    <section class="hero-panel reveal">
+        <div class="hero-copy">
+            <span class="eyebrow">Industry Partnerships</span>
+            <h1>Powering Industries, Maximizing Revenue</h1>
+            <p>
+                We partner with leading industries to deploy smart energy optimization on their heavy machinery.
+                Lower energy costs translate directly to higher margins — and our partnership model ensures
+                shared savings for sustainable growth.
+            </p>
+            <div class="hero-pills">
+                <span>{{ industries | length }} Active Partners</span>
+                <span>{{ total_machines }} Machines Monitored</span>
+                <span>₹{{ total_annual_savings }}L+ Annual Savings</span>
+            </div>
+        </div>
+        <div class="hero-stats">
+            <div class="glass-card stat-card">
+                <span class="stat-label">Revenue Model</span>
+                <strong>Shared Savings</strong>
+                <p>We earn a percentage of the energy cost savings we deliver to each partner industry</p>
+            </div>
+            <div class="glass-card stat-card offset">
+                <span class="stat-label">Avg. Efficiency Gain</span>
+                <strong>22–38%</strong>
+                <p>Typical reduction in energy wastage across industrial operations</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Revenue Model Explainer -->
+    <section class="revenue-explainer reveal">
+        <div class="glass-card">
+            <div class="panel-header compact">
+                <div>
+                    <span class="eyebrow">How We Generate Revenue</span>
+                    <h2>The Smart Energy Partnership Model</h2>
+                </div>
+            </div>
+            <div class="revenue-flow">
+                <div class="flow-step">
+                    <div class="flow-icon">🔍</div>
+                    <h3>1. Energy Audit</h3>
+                    <p>We analyze factory machine power consumption patterns, peak loads, and idle waste</p>
+                </div>
+                <div class="flow-connector">
+                    <svg width="40" height="20" viewBox="0 0 40 20"><path d="M0 10 L30 10 M25 4 L32 10 L25 16" stroke="var(--accent)" stroke-width="2" fill="none"/></svg>
+                </div>
+                <div class="flow-step">
+                    <div class="flow-icon">⚙️</div>
+                    <h3>2. Deploy Optimizer</h3>
+                    <p>Install smart scheduling and load-balancing on each machine to reduce waste</p>
+                </div>
+                <div class="flow-connector">
+                    <svg width="40" height="20" viewBox="0 0 40 20"><path d="M0 10 L30 10 M25 4 L32 10 L25 16" stroke="var(--accent)" stroke-width="2" fill="none"/></svg>
+                </div>
+                <div class="flow-step">
+                    <div class="flow-icon">💰</div>
+                    <h3>3. Share Savings</h3>
+                    <p>The industry saves on bills; we earn a commission on the verified savings</p>
+                </div>
+                <div class="flow-connector">
+                    <svg width="40" height="20" viewBox="0 0 40 20"><path d="M0 10 L30 10 M25 4 L32 10 L25 16" stroke="var(--accent)" stroke-width="2" fill="none"/></svg>
+                </div>
+                <div class="flow-step">
+                    <div class="flow-icon">📈</div>
+                    <h3>4. Recurring Revenue</h3>
+                    <p>Monthly optimization reports ensure continual improvement and steady revenue</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Industry Cards -->
+    <section class="industry-listing reveal">
+        <div class="panel-header compact" style="margin-bottom: 24px;">
+            <div>
+                <span class="eyebrow">Our Partners</span>
+                <h2>Industry Tie-ups</h2>
+            </div>
+        </div>
+        <div class="industry-grid">
+            {% for ind in industries %}
+            <a href="{{ url_for('industry_detail', industry_id=ind.id) }}" class="industry-card glass-card" id="industry-{{ ind.id }}">
+                <div class="ind-card-header">
+                    <span class="ind-icon">{{ ind.icon }}</span>
+                    <span class="ind-status {{ 'status-active' if ind.status == 'Active' else 'status-pilot' }}">{{ ind.status }}</span>
+                </div>
+                <h3>{{ ind.name }}</h3>
+                <p class="ind-sector">{{ ind.sector }}</p>
+                <p class="ind-desc">{{ ind.short_desc }}</p>
+                <div class="ind-metrics">
+                    <div>
+                        <span class="metric-num">{{ ind.machines }}</span>
+                        <span class="metric-label">Machines</span>
+                    </div>
+                    <div>
+                        <span class="metric-num">{{ ind.savings_percent }}%</span>
+                        <span class="metric-label">Savings</span>
+                    </div>
+                    <div>
+                        <span class="metric-num">₹{{ ind.monthly_revenue }}K</span>
+                        <span class="metric-label">Our Revenue/Mo</span>
+                    </div>
+                </div>
+                <div class="ind-cta">
+                    <span>View Details →</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- Revenue Summary -->
+    <section class="cta-panel reveal">
+        <div>
+            <span class="eyebrow">Revenue Dashboard</span>
+            <h2>Total Monthly Revenue from Industry Partnerships</h2>
+            <p>Combined recurring revenue across all active industry tie-ups, growing with each new deployment.</p>
+        </div>
+        <div class="summary-stack">
+            <article class="glass-card metric-card accent">
+                <span>Total Monthly Revenue</span>
+                <strong>₹{{ total_monthly_revenue }}K</strong>
+            </article>
+            <article class="glass-card metric-card">
+                <span>Projected Annual</span>
+                <strong>₹{{ total_annual_revenue }}L</strong>
+            </article>
+        </div>
+    </section>
+</main>
+{% endblock %}

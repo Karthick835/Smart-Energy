@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Industrial Simulation Results</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="theme-grid">
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+    {% set export_run_id = run_id if run_id is defined and run_id else (record.run_id if record.run_id is defined and record.run_id else none) %}
+
+    <main class="page-shell">
+        <section class="result-hero reveal">
+            <div>
+                <span class="eyebrow">Industrial Simulation Summary</span>
+                <h1>{{ record.simulation.context.facility_name }}</h1>
+                <p>
+                    {{ record.simulation.context.industry_type }} modeled across {{ record.simulation.days_in_month }} days with TOU pricing,
+                    demand charges, structured exceptional operation, and AI-driven analysis.
+                </p>
+                <div class="hero-pills">
+                    <span>History backend: {{ record.history_backend|upper }}</span>
+                    <span>Run ID: {{ export_run_id if export_run_id else "Pending" }}</span>
+                </div>
+            </div>
+            <div class="summary-stack">
+                <article class="glass-card metric-card">
+                    <span>Total Energy</span>
+                    <strong>{{ record.simulation.total_units }} kWh</strong>
+                </article>
+                <article class="glass-card metric-card accent">
+                    <span>Total Cost</span>
+                    <strong>Rs. {{ record.simulation.total_cost }}</strong>
+                </article>
+                <article class="glass-card metric-card">
+                    <span>Max Demand</span>
+                    <strong>{{ record.simulation.max_demand_kw }} kW</strong>
+                </article>
+            </div>
+        </section>
+
+        <section class="dashboard-grid reveal">
+            <article class="glass-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Machine Breakdown</span>
+                        <h2>Machine-level usage and cost</h2>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Machine</th>
+                                <th>kW</th>
+                                <th>Hours/Day</th>
+                                <th>Peak %</th>
+                                <th>Units</th>
+                                <th>Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for machine in record.simulation.machine_breakdown %}
+                            <tr>
+                                <td>{{ machine.name }}</td>
+                                <td>{{ machine.power_kw }}</td>
+                                <td>{{ machine.operating_hours }}</td>
+                                <td>{{ machine.peak_share_percent }}</td>
+                                <td>{{ machine.monthly_units }}</td>
+                                <td>Rs. {{ machine.monthly_energy_cost }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+
+            <article class="glass-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Cost Stack</span>
+                        <h2>Tariff and sustainability summary</h2>
+                    </div>
+                </div>
+                <div class="summary-lines">
+                    <div><span>Peak Energy Cost</span><strong>Rs. {{ (record.simulation.peak_units * record.simulation.tariff_config.peak_rate)|round(2) }}</strong></div>
+                    <div><span>Off-Peak Energy Cost</span><strong>Rs. {{ (record.simulation.offpeak_units * record.simulation.tariff_config.offpeak_rate)|round(2) }}</strong></div>
+                    <div><span>Demand Charge</span><strong>Rs. {{ record.simulation.demand_charge }}</strong></div>
+                    <div><span>CO2 Emission</span><strong>{{ record.analysis.carbon.co2_emission }} kg</strong></div>
+                    <div><span>Peak Rate</span><strong>Rs. {{ record.simulation.tariff_config.peak_rate }}/kWh</strong></div>
+                    <div><span>Off-Peak Rate</span><strong>Rs. {{ record.simulation.tariff_config.offpeak_rate }}/kWh</strong></div>
+                </div>
+            </article>
+        </section>
+
+        <section class="chart-grid reveal">
+            <article class="glass-card chart-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Load Profile</span>
+                        <h2>Peak vs off-peak daily consumption</h2>
+                    </div>
+                </div>
+                <canvas id="industryDailyChart"></canvas>
+            </article>
+            <article class="glass-card chart-card">
+                <div class="panel-header compact">
+                    <div>
+                        <span class="eyebrow">Share Analysis</span>
+                        <h2>Machine-wise energy contribution</h2>
+                    </div>
+                </div>
+                <canvas id="industryShareChart"></canvas>
+            </article>
+        </section>
+
+        <section class="insight-grid reveal">
+            <article class="glass-card insight-card">
+                <span class="eyebrow">Optimization Suggestions</span>
+                <h3>AI cost actions</h3>
+                <ul class="feature-list">
+                    {% for item in record.analysis.suggestions %}
+                    <li>{{ item.machine }}: {{ item.action.replace('_', ' ') }} | Rs. {{ item.cost_savings }} potential savings</li>
+                    {% endfor %}
+                    {% if not record.analysis.suggestions %}
+                    <li>No optimization suggestions were triggered for this run.</li>
+                    {% endif %}
+                </ul>
+            </article>
+            <article class="glass-card insight-card">
+                <span class="eyebrow">Efficiency</span>
+                <h3>Upgrade recommendations</h3>
+                <ul class="feature-list">
+                    {% for item in record.analysis.efficiency %}
+                    <li>{{ item.machine }}: {{ item.upgrade_recommendation }} | Rs. {{ item.expected_savings }} expected savings</li>
+                    {% endfor %}
+                    {% if not record.analysis.efficiency %}
+                    <li>Current portfolio is already in the high-efficiency band.</li>
+                    {% endif %}
+                </ul>
+            </article>
+            <article class="glass-card insight-card">
+                <span class="eyebrow">Predictive Maintenance</span>
+                <h3>Abnormal usage alerts</h3>
+                <ul class="feature-list">
+                    {% for item in record.analysis.maintenance %}
+                    <li>{{ item.machine }}: {{ item.suggestion }}</li>
+                    {% endfor %}
+                    {% if not record.analysis.maintenance %}
+                    <li>No abnormal usage signature detected in the current simulation.</li>
+                    {% endif %}
+                </ul>
+            </article>
+        </section>
+
+        <section class="cta-panel reveal">
+            <div>
+                <span class="eyebrow">Next Step</span>
+                <h2>Do you want to optimize the industrial energy bill based on a budget?</h2>
+                <p>Open the budget optimizer to enter a target amount and get machine-level cost-saving suggestions, just like the residential planner flow.</p>
+            </div>
+            <div class="cta-actions">
+                <a class="secondary-btn" href="{{ url_for('industry_history') }}">View History</a>
+                {% if export_run_id %}
+                <a class="secondary-btn" href="{{ url_for('industry_export_excel', run_id=export_run_id) }}">Export Excel Sheet</a>
+                <a class="secondary-btn" href="{{ url_for('industry_report', run_id=export_run_id) }}">Export PDF Report</a>
+                {% endif %}
+                <form method="get" action="{{ url_for('industry_optimize') }}" class="inline-action-form">
+                    {% if export_run_id %}
+                    <input type="hidden" name="run_id" value="{{ export_run_id }}">
+                    {% endif %}
+                    <button type="submit" class="primary-btn">Yes, Optimize Now</button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        window.industryCharts = {
+            dailyLabels: {{ record.simulation.daily_totals | map(attribute='day') | list | tojson }},
+            peakDailyUnits: {{ record.simulation.daily_totals | map(attribute='peak_units') | list | tojson }},
+            offpeakDailyUnits: {{ record.simulation.daily_totals | map(attribute='offpeak_units') | list | tojson }},
+            machineLabels: {{ record.analysis.breakdown | map(attribute='machine') | list | tojson }},
+            machineUnits: {{ record.analysis.breakdown | map(attribute='units') | list | tojson }},
+            costLabels: ["Energy Cost", "Demand Charge"],
+            costValues: [{{ record.simulation.energy_cost }}, {{ record.simulation.demand_charge }}]
+        };
+    </script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
